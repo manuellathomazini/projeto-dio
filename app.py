@@ -75,6 +75,21 @@ st.markdown(
         margin-bottom: 10px;
         box-shadow: 0 4px 12px rgba(194, 82, 122, 0.05);
     }
+    .resumo-executivo {
+        background: linear-gradient(90deg, #FDF2F7 0%, #FFFFFF 100%);
+        border: 1px solid #F3D5E2;
+        border-left: 5px solid #C2527A;
+        border-radius: 14px;
+        padding: 14px 18px;
+        margin: 8px 0 18px 0;
+        color: #4A2538;
+        font-size: 0.98rem;
+        line-height: 1.5;
+        box-shadow: 0 4px 14px rgba(194, 82, 122, 0.06);
+    }
+    .resumo-executivo strong {
+        color: #7A2E52;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -117,10 +132,39 @@ if menu == "Painel":
     st.sidebar.divider()
     escolha = st.sidebar.radio("Categoria", ["Todas", *sorted(df["category"].unique())])
 
+MESES_PT = {
+    "01": "janeiro", "02": "fevereiro", "03": "março", "04": "abril",
+    "05": "maio", "06": "junho", "07": "julho", "08": "agosto",
+    "09": "setembro", "10": "outubro", "11": "novembro", "12": "dezembro",
+}
+
+
+def formatar_mes(aaaa_mm):
+    """Converte 'AAAA-MM' em texto legível em português (ex.: 'dezembro/2025')."""
+    ano, mes = aaaa_mm.split("-")
+    return f"{MESES_PT.get(mes, mes)}/{ano}"
+
+
 if menu == "Painel":
     st.title("Painel de vendas")
     st.caption("Acompanhe seus resultados e tendências em tempo real.")
     f = m.filtrar(df, None if escolha == "Todas" else escolha)
+
+    # Resumo executivo gerado 100% em Python (sem custo de API/IA)
+    resumo = m.resumo_executivo(f)
+    if resumo["melhor_mes"]:
+        recompra_txt = f"{resumo['taxa_recompra']:.2f}%".replace(".", ",")
+        texto_resumo = (
+            f"✨ <strong>Resumo executivo:</strong> "
+            f"<strong>{formatar_mes(resumo['melhor_mes'])}</strong> liderou com "
+            f"<strong>{reais(resumo['receita_melhor_mes'])}</strong>, "
+            f"<strong>{resumo['top_produto']}</strong> foi o produto nº 1 "
+            f"(<strong>{reais(resumo['receita_top_produto'])}</strong>) "
+            f"e <strong>{resumo['top_cidade']}</strong> concentrou a maior receita. "
+            f"A taxa de recompra está em <strong>{recompra_txt}</strong> "
+            f"e <strong>{reais(resumo['receita_perdida'])}</strong> foram perdidos em cancelamentos."
+        )
+        st.markdown(f'<div class="resumo-executivo">{texto_resumo}</div>', unsafe_allow_html=True)
 
     # Indicadores principais em uma única linha ocupando toda a largura
     c = st.columns(6, gap="small")
@@ -193,6 +237,40 @@ if menu == "Painel":
     )
     fig_produtos.update_traces(marker_line_width=0)
     dir2.plotly_chart(estilizar_grafico(fig_produtos), width="stretch")
+
+    st.write("")
+    seg = m.segmentacao_clientes(f)
+    cores_segmento = {
+        "Única compra": "#F2B8CE",
+        "Recorrente (2–3)": "#D46A92",
+        "Fiel (4+)": "#9B72CF",
+    }
+    esq3, dir3 = st.columns(2)
+    fig_seg_clientes = px.pie(
+        seg, names="segmento", values="clientes", hole=0.58,
+        color="segmento", color_discrete_map=cores_segmento,
+        category_orders={"segmento": ["Única compra", "Recorrente (2–3)", "Fiel (4+)"]},
+        title="Segmentação de clientes (frequência)",
+    )
+    fig_seg_clientes.update_traces(
+        textinfo="percent+label",
+        hovertemplate="%{label}<br>Clientes: %{value} (%{percent})<extra></extra>",
+    )
+    fig_seg_clientes = estilizar_grafico(fig_seg_clientes)
+    fig_seg_clientes.update_layout(showlegend=False)
+    esq3.plotly_chart(fig_seg_clientes, width="stretch")
+
+    fig_seg_receita = px.bar(
+        seg, x="segmento", y="receita",
+        color="segmento", color_discrete_map=cores_segmento,
+        category_orders={"segmento": ["Única compra", "Recorrente (2–3)", "Fiel (4+)"]},
+        title="Receita por segmento de cliente",
+        labels={"segmento": "Segmento", "receita": "R$"},
+    )
+    fig_seg_receita.update_traces(marker_line_width=0)
+    fig_seg_receita = estilizar_grafico(fig_seg_receita)
+    fig_seg_receita.update_layout(showlegend=False)
+    dir3.plotly_chart(fig_seg_receita, width="stretch")
 else:
     st.title("Converse com seus dados")
     st.caption("Faça perguntas em linguagem natural e receba números calculados com precisão.")

@@ -54,6 +54,20 @@ class Testes(unittest.TestCase):
         self.assertEqual(len(executar(self.df, "top_produtos", {"limite": 1})["resultado"]), 1)
         self.assertEqual(len(executar(self.df, "receita_categoria_mensal", {})["resultado"]), 2)
 
+    def test_segmentacao_e_resumo(self):
+        """Valida segmentação por frequência e geração do resumo executivo em Python."""
+        seg = m.segmentacao_clientes(self.df)
+        self.assertEqual(list(seg["segmento"]), ["Única compra", "Recorrente (2–3)", "Fiel (4+)"])
+        recorrente = seg.loc[seg["segmento"] == "Recorrente (2–3)"].iloc[0]
+        self.assertEqual(int(recorrente["clientes"]), 1)
+        self.assertEqual(float(recorrente["receita"]), 130.0)
+        resumo = m.resumo_executivo(self.df)
+        self.assertEqual(resumo["melhor_mes"], "2025-01")
+        self.assertEqual(resumo["top_produto"], "Livro de Python")
+        self.assertEqual(resumo["receita_perdida"], 99.0)
+        self.assertEqual(executar(self.df, "resumo_executivo", {})["resultado"]["melhor_mes"], "2025-01")
+        self.assertEqual(len(executar(self.df, "segmentacao_clientes", {})["resultado"]), 3)
+
     def test_filtro_e_erros(self):
         """Garante filtro por data e retorno de erro para data inválida ou ferramenta inexistente."""
         self.assertEqual(executar(self.df, "receita_total", {"inicio": "2025-02-01"}),

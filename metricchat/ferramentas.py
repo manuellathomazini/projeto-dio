@@ -25,6 +25,14 @@ FERRAMENTAS = {
     ),
     "top_cidades": (m.top_cidades, "Cidades que mais vendem, em reais."),
     "top_produtos": (m.top_produtos, "Produtos que mais vendem (receita em reais e unidades)."),
+    "segmentacao_clientes": (
+        m.segmentacao_clientes,
+        "Segmentação de clientes por frequência (Única compra, Recorrente 2–3, Fiel 4+).",
+    ),
+    "resumo_executivo": (
+        m.resumo_executivo,
+        "Resumo executivo com melhor mês, produto líder, cidade líder, recompra e receita perdida.",
+    ),
 }
 
 

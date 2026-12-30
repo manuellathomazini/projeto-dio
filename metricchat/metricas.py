@@ -99,3 +99,62 @@ def receita_categoria_mensal(df):
             .groupby(["category", "mes"], as_index=False)["revenue"].sum()
             .assign(revenue=lambda d: d["revenue"].round(2))
             .sort_values(["category", "mes"]).reset_index(drop=True))
+
+
+def segmentacao_clientes(df):
+    """Segmenta clientes concluídos por frequência de compra (Única, Recorrente, Fiel)."""
+    ordem = ["Única compra", "Recorrente (2–3)", "Fiel (4+)"]
+    c = concluidos(df)
+    if c.empty:
+        return pd.DataFrame(columns=["segmento", "clientes", "receita", "percentual"])
+
+    por_cliente = c.groupby("customer_id").agg(
+        pedidos=("order_id", "nunique"),
+        receita=("revenue", "sum"),
+    )
+
+    def classificar(n):
+        if n == 1:
+            return ordem[0]
+        if n <= 3:
+            return ordem[1]
+        return ordem[2]
+
+    por_cliente["segmento"] = por_cliente["pedidos"].map(classificar)
+    resumo = (por_cliente.groupby("segmento", as_index=False)
+              .agg(clientes=("pedidos", "count"), receita=("receita", "sum")))
+    # Garante a exibição consistente dos três segmentos na ordem lógica
+    base = pd.DataFrame({"segmento": ordem})
+    resumo = base.merge(resumo, on="segmento", how="left").fillna({"clientes": 0, "receita": 0.0})
+    resumo["clientes"] = resumo["clientes"].astype(int)
+    resumo["receita"] = resumo["receita"].round(2)
+    total = int(resumo["clientes"].sum())
+    resumo["percentual"] = (resumo["clientes"] / total * 100).round(2) if total else 0.0
+    return resumo
+
+
+def resumo_executivo(df):
+    """Reúne os principais destaques do período em Python puro (sem chamadas à IA)."""
+    mensal = receita_mensal(df)
+    melhor_mes = receita_melhor_mes = None
+    if not mensal.empty:
+        topo_mes = mensal.loc[mensal["revenue"].idxmax()]
+        melhor_mes = str(topo_mes["mes"])
+        receita_melhor_mes = float(topo_mes["revenue"])
+
+    produtos = top_produtos(df, limite=1)
+    top_produto = str(produtos.iloc[0]["product"]) if not produtos.empty else None
+    receita_top_produto = float(produtos.iloc[0]["revenue"]) if not produtos.empty else 0.0
+
+    cidades = top_cidades(df, limite=1)
+    top_cidade = str(cidades.iloc[0]["city"]) if not cidades.empty else None
+
+    return {
+        "melhor_mes": melhor_mes,
+        "receita_melhor_mes": receita_melhor_mes,
+        "top_produto": top_produto,
+        "receita_top_produto": receita_top_produto,
+        "top_cidade": top_cidade,
+        "taxa_recompra": taxa_recompra(df),
+        "receita_perdida": receita_perdida(df),
+    }

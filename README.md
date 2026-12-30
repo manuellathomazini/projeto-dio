@@ -12,10 +12,12 @@ Projeto desenvolvido para o desafio da **DIO** (formação Santander — Dados c
   - Filtro por categoria (`Todas` ou categoria específica).
   - Indicadores principais em uma linha: Receita total, Pedidos, Ticket médio, Clientes únicos, Receita por cliente e Cancelamento.
   - Indicadores de retenção e perdas: Taxa de recompra e Receita perdida com cancelamentos.
+  - Resumo executivo automático em destaque (gerado 100% em Python, sem chamadas à IA).
   - Gráfico de linha com a evolução da **receita mensal**.
   - Gráfico de barras com o **Top 5 cidades** em receita.
   - Mapa de calor **Categoria × Mês** (sazonalidade).
   - Gráfico de barras horizontais com o **Top produtos** em receita e unidades vendidas.
+  - **Segmentação de clientes por frequência** (*Única compra*, *Recorrente 2–3* e *Fiel 4+*) em gráfico de rosca e barras de receita.
 - **Conversar com os dados (OpenRouter + Function Calling):**
   - Integração direta com a API do OpenRouter via `requests` (sem frameworks de agente).
   - Loop de até 5 rodadas de chamadas de ferramentas por pergunta, exibindo na interface quais ferramentas foram utilizadas.
@@ -60,6 +62,8 @@ flowchart LR
 | `receita_categoria_mensal` | Receita concluída por categoria e mês (`YYYY-MM`)                    | `categoria`, `inicio`, `fim`                                            |
 | `top_cidades`              | Cidades com maior receita (R$)                                       | `categoria`, `inicio`, `fim`, `limite` (padrão `5`, entre `1` e `20`)   |
 | `top_produtos`             | Produtos com maior receita (R$) e unidades vendidas                  | `categoria`, `inicio`, `fim`, `limite` (padrão `10`, entre `1` e `20`)  |
+| `segmentacao_clientes`     | Clientes e receita por faixa de frequência (Única, Recorrente, Fiel) | `categoria`, `inicio`, `fim`                                            |
+| `resumo_executivo`         | Destaques do período (melhor mês, produto/cidade líder e perdas)     | `categoria`, `inicio`, `fim`                                            |
 
 - `categoria`: nome da categoria (comparação *case-insensitive*, ex.: `Livros`).
 - `inicio` e `fim`: datas no formato `AAAA-MM-DD` (período dos dados fictícios: `2025-01-01` a `2025-12-31`).
