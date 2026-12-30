@@ -10,7 +10,12 @@ from metricchat.chat import responder
 from metricchat.dados import preparar
 
 load_dotenv()
-st.set_page_config(page_title="MetricChat", page_icon="🌷", layout="wide")
+st.set_page_config(
+    page_title="MetricChat",
+    page_icon="🌷",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 # Paleta de cores feminina e elegante (tons de rosa, malva e ameixa suave)
 COR_PRIMARIA = "#C2527A"
@@ -32,6 +37,13 @@ st.markdown(
         background: linear-gradient(180deg, #FDF0F6 0%, #F9E3EE 100%);
         border-right: 1px solid #F0CBD9;
     }
+    /* Mantém o menu lateral fixo, ocultando botões de recolher/expandir e o redimensionador */
+    [data-testid="stSidebarCollapseButton"],
+    [data-testid="stExpandSidebarButton"],
+    [data-testid="stSidebarResizeHandle"],
+    [data-testid="collapsedControl"] {
+        display: none !important;
+    }
     section[data-testid="stSidebar"] h1 {
         color: #A63B67;
         font-size: 1.7rem;
@@ -40,16 +52,20 @@ st.markdown(
         background: #FFFFFF;
         border: 1px solid #F3D5E2;
         border-radius: 16px;
-        padding: 18px 20px;
+        padding: 14px 12px;
+        height: 100%;
         box-shadow: 0 6px 18px rgba(194, 82, 122, 0.08);
     }
     div[data-testid="stMetricLabel"] {
         color: #8C536B;
         font-weight: 600;
+        font-size: 0.85rem;
     }
     div[data-testid="stMetricValue"] {
         color: #5E1F3E;
         font-weight: 700;
+        font-size: clamp(1.05rem, 1.45vw, 1.45rem);
+        white-space: nowrap;
     }
     div[data-testid="stChatMessage"] {
         background: #FFFFFF;
@@ -95,22 +111,25 @@ df = dados()
 st.sidebar.title("🌷 MetricChat")
 st.sidebar.caption("Análise de vendas com leveza e precisão.")
 menu = st.sidebar.radio("Menu", ["Painel", "Conversar com os dados"])
+# Exibe o filtro de categoria com todas as opções visíveis apenas na aba do painel
+escolha = "Todas"
+if menu == "Painel":
+    st.sidebar.divider()
+    escolha = st.sidebar.radio("Categoria", ["Todas", *sorted(df["category"].unique())])
 
 if menu == "Painel":
     st.title("Painel de vendas")
     st.caption("Acompanhe seus resultados e tendências em tempo real.")
-    escolha = st.selectbox("Categoria", ["Todas", *sorted(df["category"].unique())])
     f = m.filtrar(df, None if escolha == "Todas" else escolha)
 
-    # Indicadores principais divididos em duas linhas de 3 colunas
-    c = st.columns(3)
+    # Indicadores principais em uma única linha ocupando toda a largura
+    c = st.columns(6, gap="small")
     c[0].metric("Receita total", reais(m.receita_total(f)))
     c[1].metric("Pedidos", m.total_pedidos(f))
     c[2].metric("Ticket médio", reais(m.ticket_medio(f)))
-    c = st.columns(3)
-    c[0].metric("Clientes únicos", m.clientes_unicos(f))
-    c[1].metric("Receita por cliente", reais(m.receita_por_cliente(f)))
-    c[2].metric("Cancelamento", f"{m.taxa_cancelamento(f):.2f}%".replace(".", ","))
+    c[3].metric("Clientes únicos", m.clientes_unicos(f))
+    c[4].metric("Receita por cliente", reais(m.receita_por_cliente(f)))
+    c[5].metric("Cancelamento", f"{m.taxa_cancelamento(f):.2f}%".replace(".", ","))
 
     st.write("")
     esq, dir_ = st.columns(2)
