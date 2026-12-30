@@ -10,7 +10,74 @@ from metricchat.chat import responder
 from metricchat.dados import preparar
 
 load_dotenv()
-st.set_page_config(page_title="MetricChat", page_icon="📊", layout="wide")
+st.set_page_config(page_title="MetricChat", page_icon="🌷", layout="wide")
+
+# Paleta de cores feminina e elegante (tons de rosa, malva e ameixa suave)
+COR_PRIMARIA = "#C2527A"
+COR_SECUNDARIA = "#E8A0BF"
+COR_GRADE = "#F3D5E2"
+COR_TEXTO = "#3D2433"
+ESCALA_ROSA = ["#F7D1E0", "#E899B8", "#D46A92", "#C2527A", "#9B72CF"]
+
+# Estilos CSS para cartões de métricas, títulos, sidebar e bolhas de chat
+st.markdown(
+    """
+    <style>
+    h1, h2, h3 {
+        color: #7A2E52;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #FDF0F6 0%, #F9E3EE 100%);
+        border-right: 1px solid #F0CBD9;
+    }
+    section[data-testid="stSidebar"] h1 {
+        color: #A63B67;
+        font-size: 1.7rem;
+    }
+    div[data-testid="stMetric"] {
+        background: #FFFFFF;
+        border: 1px solid #F3D5E2;
+        border-radius: 16px;
+        padding: 18px 20px;
+        box-shadow: 0 6px 18px rgba(194, 82, 122, 0.08);
+    }
+    div[data-testid="stMetricLabel"] {
+        color: #8C536B;
+        font-weight: 600;
+    }
+    div[data-testid="stMetricValue"] {
+        color: #5E1F3E;
+        font-weight: 700;
+    }
+    div[data-testid="stChatMessage"] {
+        background: #FFFFFF;
+        border: 1px solid #F5DCE6;
+        border-radius: 16px;
+        padding: 12px 16px;
+        margin-bottom: 10px;
+        box-shadow: 0 4px 12px rgba(194, 82, 122, 0.05);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def estilizar_grafico(fig):
+    """Aplica aparência suave e harmoniosa aos gráficos Plotly."""
+    fig.update_layout(
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFBFD",
+        font={"color": COR_TEXTO},
+        title={"font": {"color": "#7A2E52", "size": 17}},
+        margin={"l": 20, "r": 20, "t": 55, "b": 20},
+        coloraxis_showscale=False,
+        xaxis={"gridcolor": COR_GRADE, "showline": False},
+        yaxis={"gridcolor": COR_GRADE, "showline": False},
+    )
+    return fig
 
 
 @st.cache_data
@@ -25,11 +92,13 @@ def reais(v):
 
 
 df = dados()
-st.sidebar.title("📊 MetricChat")
+st.sidebar.title("🌷 MetricChat")
+st.sidebar.caption("Análise de vendas com leveza e precisão.")
 menu = st.sidebar.radio("Menu", ["Painel", "Conversar com os dados"])
 
 if menu == "Painel":
     st.title("Painel de vendas")
+    st.caption("Acompanhe seus resultados e tendências em tempo real.")
     escolha = st.selectbox("Categoria", ["Todas", *sorted(df["category"].unique())])
     f = m.filtrar(df, None if escolha == "Todas" else escolha)
 
@@ -43,15 +112,30 @@ if menu == "Painel":
     c[1].metric("Receita por cliente", reais(m.receita_por_cliente(f)))
     c[2].metric("Cancelamento", f"{m.taxa_cancelamento(f):.2f}%".replace(".", ","))
 
+    st.write("")
     esq, dir_ = st.columns(2)
-    esq.plotly_chart(px.line(m.receita_mensal(f), x="mes", y="revenue", markers=True,
-                             title="Receita por mês",
-                             labels={"mes": "Mês", "revenue": "R$"}), width="stretch")
-    dir_.plotly_chart(px.bar(m.top_cidades(f), x="city", y="revenue",
-                             title="Top 5 cidades",
-                             labels={"city": "Cidade", "revenue": "R$"}), width="stretch")
+    fig_mensal = px.line(
+        m.receita_mensal(f), x="mes", y="revenue", markers=True,
+        title="Receita por mês", labels={"mes": "Mês", "revenue": "R$"},
+    )
+    fig_mensal.update_traces(
+        line={"color": COR_PRIMARIA, "width": 3, "shape": "spline"},
+        marker={"color": "#FFFFFF", "size": 8, "line": {"color": COR_PRIMARIA, "width": 2.5}},
+        fill="tozeroy",
+        fillcolor="rgba(232, 160, 191, 0.22)",
+    )
+    esq.plotly_chart(estilizar_grafico(fig_mensal), width="stretch")
+
+    fig_cidades = px.bar(
+        m.top_cidades(f), x="city", y="revenue", color="revenue",
+        color_continuous_scale=ESCALA_ROSA,
+        title="Top 5 cidades", labels={"city": "Cidade", "revenue": "R$"},
+    )
+    fig_cidades.update_traces(marker_line_width=0)
+    dir_.plotly_chart(estilizar_grafico(fig_cidades), width="stretch")
 else:
     st.title("Converse com seus dados")
+    st.caption("Faça perguntas em linguagem natural e receba números calculados com precisão.")
     if not os.getenv("OPENROUTER_API_KEY"):
         st.info("Coloque sua OPENROUTER_API_KEY no arquivo .env e reinicie o app.")
         st.stop()
