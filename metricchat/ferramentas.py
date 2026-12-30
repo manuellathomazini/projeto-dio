@@ -16,8 +16,15 @@ FERRAMENTAS = {
     "clientes_unicos": (m.clientes_unicos, "Quantidade de clientes diferentes que compraram."),
     "receita_por_cliente": (m.receita_por_cliente, "Receita média por CLIENTE em reais."),
     "taxa_cancelamento": (m.taxa_cancelamento, "Percentual de pedidos cancelados."),
+    "receita_perdida": (m.receita_perdida, "Receita total em reais perdida com pedidos cancelados."),
+    "taxa_recompra": (m.taxa_recompra, "Percentual de clientes com 2 ou mais pedidos concluídos."),
     "receita_mensal": (m.receita_mensal, "Receita de cada mês. Use para evolução ou melhor/pior mês."),
+    "receita_categoria_mensal": (
+        m.receita_categoria_mensal,
+        "Receita concluída de cada categoria mês a mês (sazonalidade).",
+    ),
     "top_cidades": (m.top_cidades, "Cidades que mais vendem, em reais."),
+    "top_produtos": (m.top_produtos, "Produtos que mais vendem (receita em reais e unidades)."),
 }
 
 
@@ -28,6 +35,8 @@ def schemas():
         props = dict(FILTROS)
         if nome == "top_cidades":
             props["limite"] = {"type": "integer", "description": "Quantas cidades (padrão 5)."}
+        elif nome == "top_produtos":
+            props["limite"] = {"type": "integer", "description": "Quantos produtos (padrão 10)."}
         lista.append({"type": "function", "function": {
             "name": nome, "description": descricao,
             "parameters": {"type": "object", "properties": props}}})
@@ -42,7 +51,8 @@ def executar(df, nome, args):
     try:
         filtrado = m.filtrar(df, args.pop("categoria", None),
                              args.pop("inicio", None), args.pop("fim", None))
-        extra = {"limite": args["limite"]} if nome == "top_cidades" and args.get("limite") else {}
+        extra = ({"limite": args["limite"]}
+                 if nome in ("top_cidades", "top_produtos") and args.get("limite") else {})
         valor = FERRAMENTAS[nome][0](filtrado, **extra)
     except (ValueError, TypeError, AttributeError) as e:
         return {"erro": f"parâmetro inválido: {e}"}

@@ -1,7 +1,7 @@
 """Cálculos de métricas de negócio.
 
-Por padrão, todas as métricas consideram apenas pedidos concluídos; a exceção é
-`taxa_cancelamento`, calculada sobre todos os pedidos filtrados.
+Por padrão, todas as métricas consideram apenas pedidos concluídos; as exceções são
+`taxa_cancelamento` e `receita_perdida`, que avaliam pedidos cancelados.
 """
 import pandas as pd
 
@@ -66,3 +66,36 @@ def top_cidades(df, limite=5):
     limite = max(1, min(int(limite), 20))
     return (concluidos(df).groupby("city")["revenue"].sum().round(2)
             .nlargest(limite).reset_index())
+
+
+def taxa_recompra(df):
+    """Percentual de clientes com 2 ou mais pedidos concluídos distintos."""
+    c = concluidos(df)
+    if c.empty:
+        return 0.0
+    pedidos_por_cliente = c.groupby("customer_id")["order_id"].nunique()
+    return round(float((pedidos_por_cliente >= 2).mean() * 100), 2)
+
+
+def receita_perdida(df):
+    """Soma a receita (R$) dos pedidos cancelados (exceção à regra de apenas concluídos)."""
+    return round(float(df.loc[df["status"] == "cancelado", "revenue"].sum()), 2)
+
+
+def top_produtos(df, limite=10):
+    """Lista os produtos com maior receita concluída, incluindo total de unidades vendidas."""
+    limite = max(1, min(int(limite), 20))
+    c = concluidos(df)
+    resumo = (c.groupby("product", as_index=False)
+              .agg(revenue=("revenue", "sum"), quantity=("quantity", "sum")))
+    resumo["revenue"] = resumo["revenue"].round(2)
+    return resumo.sort_values("revenue", ascending=False).head(limite).reset_index(drop=True)
+
+
+def receita_categoria_mensal(df):
+    """Agrupa a receita concluída por categoria e mês (AAAA-MM) para análise de sazonalidade."""
+    c = concluidos(df)
+    return (c.assign(mes=c["order_date"].dt.strftime("%Y-%m"))
+            .groupby(["category", "mes"], as_index=False)["revenue"].sum()
+            .assign(revenue=lambda d: d["revenue"].round(2))
+            .sort_values(["category", "mes"]).reset_index(drop=True))

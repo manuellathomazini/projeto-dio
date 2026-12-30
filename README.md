@@ -10,9 +10,12 @@ Projeto desenvolvido para o desafio da **DIO** (formação Santander — Dados c
 
 - **Painel de vendas interativo (Streamlit + Plotly):**
   - Filtro por categoria (`Todas` ou categoria específica).
-  - Indicadores principais: Receita total, Pedidos, Ticket médio, Clientes únicos, Receita por cliente e Taxa de cancelamento.
+  - Indicadores principais em uma linha: Receita total, Pedidos, Ticket médio, Clientes únicos, Receita por cliente e Cancelamento.
+  - Indicadores de retenção e perdas: Taxa de recompra e Receita perdida com cancelamentos.
   - Gráfico de linha com a evolução da **receita mensal**.
   - Gráfico de barras com o **Top 5 cidades** em receita.
+  - Mapa de calor **Categoria × Mês** (sazonalidade).
+  - Gráfico de barras horizontais com o **Top produtos** em receita e unidades vendidas.
 - **Conversar com os dados (OpenRouter + Function Calling):**
   - Integração direta com a API do OpenRouter via `requests` (sem frameworks de agente).
   - Loop de até 5 rodadas de chamadas de ferramentas por pergunta, exibindo na interface quais ferramentas foram utilizadas.
@@ -50,9 +53,13 @@ flowchart LR
 | `ticket_medio`        | Valor médio (R$) por pedido concluído                 | `categoria`, `inicio`, `fim`                                                   |
 | `clientes_unicos`     | Quantidade de clientes distintos que concluíram compra | `categoria`, `inicio`, `fim`                                                   |
 | `receita_por_cliente` | Receita média (R$) por cliente                         | `categoria`, `inicio`, `fim`                                                   |
-| `taxa_cancelamento`   | Percentual de pedidos cancelados                        | `categoria`, `inicio`, `fim`                                                   |
-| `receita_mensal`      | Receita mês a mês (`YYYY-MM`)                       | `categoria`, `inicio`, `fim`                                                   |
-| `top_cidades`         | Cidades com maior receita (R$)                          | `categoria`, `inicio`, `fim`, `limite` (padrão `5`, entre `1` e `20`) |
+| `taxa_cancelamento`        | Percentual de pedidos cancelados                                     | `categoria`, `inicio`, `fim`                                            |
+| `receita_perdida`          | Receita (R$) perdida com pedidos cancelados                          | `categoria`, `inicio`, `fim`                                            |
+| `taxa_recompra`            | Percentual de clientes com 2+ pedidos concluídos                     | `categoria`, `inicio`, `fim`                                            |
+| `receita_mensal`           | Receita mês a mês (`YYYY-MM`)                                        | `categoria`, `inicio`, `fim`                                            |
+| `receita_categoria_mensal` | Receita concluída por categoria e mês (`YYYY-MM`)                    | `categoria`, `inicio`, `fim`                                            |
+| `top_cidades`              | Cidades com maior receita (R$)                                       | `categoria`, `inicio`, `fim`, `limite` (padrão `5`, entre `1` e `20`)   |
+| `top_produtos`             | Produtos com maior receita (R$) e unidades vendidas                  | `categoria`, `inicio`, `fim`, `limite` (padrão `10`, entre `1` e `20`)  |
 
 - `categoria`: nome da categoria (comparação *case-insensitive*, ex.: `Livros`).
 - `inicio` e `fim`: datas no formato `AAAA-MM-DD` (período dos dados fictícios: `2025-01-01` a `2025-12-31`).
@@ -73,7 +80,7 @@ O módulo `metricchat/dados.py` realiza:
 - Remoção de duplicados por `order_id`.
 - Cálculo da coluna `revenue = round(quantity * unit_price, 2)`.
 
-> **Regra de cálculo:** todas as métricas de receita, volume, ticket, clientes, evolução mensal e ranking de cidades consideram apenas pedidos com `status == "concluído"`. A única exceção é `taxa_cancelamento`, calculada sobre todos os pedidos filtrados.
+> **Regra de cálculo:** todas as métricas de receita, volume, ticket, clientes, recompra, evolução mensal, sazonalidade e rankings consideram apenas pedidos com `status == "concluído"`. As únicas exceções são `taxa_cancelamento` e `receita_perdida`, que avaliam pedidos cancelados.
 
 ## Estrutura do projeto
 

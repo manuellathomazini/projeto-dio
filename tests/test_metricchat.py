@@ -16,6 +16,7 @@ BRUTO = pd.DataFrame({
     "customer_id": [1, 1, 1, 2],
     "city": ["Recife", "Curitiba", "Curitiba", "Recife"],
     "category": ["Livros", "Casa", "Casa", "Livros"],
+    "product": ["Livro de Python", "Luminária", "Luminária", "Livro de SQL"],
     "quantity": [2, 1, 1, 1],
     "unit_price": [50.0, 30.0, 30.0, 99.0],
     "status": ["CONCLUIDO", "concluído ", "concluído ", "Cancelado"],
@@ -32,11 +33,26 @@ class Testes(unittest.TestCase):
         self.assertEqual(self.df["order_date"].iloc[1].month, 2)
 
     def test_metricas(self):
-        """Valida receita total, ticket médio, receita por cliente e taxa de cancelamento."""
+        """Valida receita, ticket, clientes, cancelamento, recompra e receita perdida."""
         self.assertEqual(m.receita_total(self.df), 130.0)
         self.assertEqual(m.ticket_medio(self.df), 65.0)
         self.assertEqual(m.receita_por_cliente(self.df), 130.0)
         self.assertEqual(m.taxa_cancelamento(self.df), 33.33)
+        self.assertEqual(m.taxa_recompra(self.df), 100.0)
+        self.assertEqual(m.receita_perdida(self.df), 99.0)
+
+    def test_produtos_e_sazonalidade(self):
+        """Valida ranking de produtos e agregação mensal por categoria."""
+        produtos = m.top_produtos(self.df, limite=5)
+        self.assertEqual(produtos.iloc[0]["product"], "Livro de Python")
+        self.assertEqual(produtos.iloc[0]["revenue"], 100.0)
+        self.assertEqual(produtos.iloc[0]["quantity"], 2)
+        sazonal = m.receita_categoria_mensal(self.df)
+        self.assertEqual(len(sazonal), 2)
+        self.assertEqual(executar(self.df, "taxa_recompra", {}), {"resultado": 100.0})
+        self.assertEqual(executar(self.df, "receita_perdida", {}), {"resultado": 99.0})
+        self.assertEqual(len(executar(self.df, "top_produtos", {"limite": 1})["resultado"]), 1)
+        self.assertEqual(len(executar(self.df, "receita_categoria_mensal", {})["resultado"]), 2)
 
     def test_filtro_e_erros(self):
         """Garante filtro por data e retorno de erro para data inválida ou ferramenta inexistente."""

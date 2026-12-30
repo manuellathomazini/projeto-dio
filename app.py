@@ -131,6 +131,20 @@ if menu == "Painel":
     c[4].metric("Receita por cliente", reais(m.receita_por_cliente(f)))
     c[5].metric("Cancelamento", f"{m.taxa_cancelamento(f):.2f}%".replace(".", ","))
 
+    # Indicadores de retenção e perdas em destaque abaixo da linha principal
+    st.write("")
+    d1, d2 = st.columns(2, gap="small")
+    d1.metric(
+        "Taxa de recompra",
+        f"{m.taxa_recompra(f):.2f}%".replace(".", ","),
+        help="Percentual de clientes com 2 ou mais pedidos concluídos.",
+    )
+    d2.metric(
+        "Receita perdida (cancelamentos)",
+        reais(m.receita_perdida(f)),
+        help="Soma do valor dos pedidos com status cancelado.",
+    )
+
     st.write("")
     esq, dir_ = st.columns(2)
     fig_mensal = px.line(
@@ -152,6 +166,33 @@ if menu == "Painel":
     )
     fig_cidades.update_traces(marker_line_width=0)
     dir_.plotly_chart(estilizar_grafico(fig_cidades), width="stretch")
+
+    st.write("")
+    esq2, dir2 = st.columns(2)
+
+    matriz = (m.receita_categoria_mensal(f)
+              .pivot(index="category", columns="mes", values="revenue")
+              .fillna(0))
+    fig_calor = px.imshow(
+        matriz,
+        aspect="auto",
+        color_continuous_scale=ESCALA_ROSA,
+        title="Mapa de calor: Categoria × Mês",
+        labels={"x": "Mês", "y": "Categoria", "color": "R$"},
+    )
+    fig_calor.update_traces(hovertemplate="Categoria: %{y}<br>Mês: %{x}<br>Receita: R$ %{z:,.2f}<extra></extra>")
+    esq2.plotly_chart(estilizar_grafico(fig_calor), width="stretch")
+
+    produtos = m.top_produtos(f, limite=10).sort_values("revenue", ascending=True)
+    fig_produtos = px.bar(
+        produtos, x="revenue", y="product", orientation="h",
+        color="revenue", color_continuous_scale=ESCALA_ROSA,
+        title="Top produtos (receita)",
+        labels={"product": "Produto", "revenue": "R$", "quantity": "Unidades"},
+        hover_data={"quantity": True, "revenue": ":.2f"},
+    )
+    fig_produtos.update_traces(marker_line_width=0)
+    dir2.plotly_chart(estilizar_grafico(fig_produtos), width="stretch")
 else:
     st.title("Converse com seus dados")
     st.caption("Faça perguntas em linguagem natural e receba números calculados com precisão.")
