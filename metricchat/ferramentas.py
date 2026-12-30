@@ -1,13 +1,14 @@
-"""O que o modelo pode chamar: descrição (schema) + execução pelo nome."""
-from datapilot import metricas as m
+"""Definição dos schemas JSON e execução segura das ferramentas expostas ao modelo."""
+from metricchat import metricas as m
 
+# Parâmetros de filtro compartilhados por todas as ferramentas
 FILTROS = {
     "categoria": {"type": "string", "description": "Categoria, ex.: Livros. Omita para todas."},
     "inicio": {"type": "string", "description": "Data inicial AAAA-MM-DD."},
     "fim": {"type": "string", "description": "Data final AAAA-MM-DD."},
 }
 
-# nome: (função, descrição)
+# Mapeamento nome -> (função de cálculo, descrição enviada ao modelo)
 FERRAMENTAS = {
     "receita_total": (m.receita_total, "Receita total em reais dos pedidos concluídos."),
     "total_pedidos": (m.total_pedidos, "Quantidade de pedidos concluídos."),
@@ -21,6 +22,7 @@ FERRAMENTAS = {
 
 
 def schemas():
+    """Gera a lista de definições no formato de function calling do OpenRouter/OpenAI."""
     lista = []
     for nome, (_, descricao) in FERRAMENTAS.items():
         props = dict(FILTROS)
@@ -33,7 +35,7 @@ def schemas():
 
 
 def executar(df, nome, args):
-    """Erro vira texto pro modelo, sem derrubar o app."""
+    """Executa a ferramenta solicitada, devolvendo erros como JSON em vez de lançar exceção."""
     if nome not in FERRAMENTAS:
         return {"erro": f"ferramenta desconhecida: {nome}"}
     args = dict(args or {})
@@ -44,6 +46,7 @@ def executar(df, nome, args):
         valor = FERRAMENTAS[nome][0](filtrado, **extra)
     except (ValueError, TypeError, AttributeError) as e:
         return {"erro": f"parâmetro inválido: {e}"}
+    # Converte DataFrames em lista de dicionários para serialização JSON
     if hasattr(valor, "to_dict"):
         valor = valor.to_dict(orient="records")
     return {"resultado": valor}

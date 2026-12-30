@@ -1,4 +1,4 @@
-# Data Pilot
+# MetricChat
 
 Painel de vendas em Python com assistente conversacional em português. Você faz perguntas em linguagem natural, o modelo escolhe a função adequada via *function calling* e o `pandas` executa o cálculo.
 
@@ -27,18 +27,18 @@ Projeto desenvolvido para o desafio da **DIO** (formação Santander — Dados c
 ```mermaid
 flowchart LR
     U["Usuário (Streamlit)"] --> P["Painel de vendas"]
-    U --> C["Chat (datapilot/chat.py)"]
+    U --> C["Chat (metricchat/chat.py)"]
     C -->|"messages + tool schemas"| OR["OpenRouter API"]
-    OR -->|"tool_calls"| F["Executor (datapilot/ferramentas.py)"]
-    F --> M["Métricas (datapilot/metricas.py)"]
+    OR -->|"tool_calls"| F["Executor (metricchat/ferramentas.py)"]
+    F --> M["Métricas (metricchat/metricas.py)"]
     P --> M
     M --> D["Dados limpos (data/sales_limpo.csv)"]
     F -->|"resultado ou erro JSON"| C
 ```
 
-1. `datapilot/dados.py` gera (se necessário), limpa e carrega os dados em cache (`@st.cache_data`).
-2. `datapilot/chat.py` envia o histórico e as definições das ferramentas para o OpenRouter.
-3. Quando o modelo solicita uma ou mais ferramentas, `datapilot/ferramentas.py` valida os parâmetros, aplica filtros e chama `datapilot/metricas.py`.
+1. `metricchat/dados.py` gera (se necessário), limpa e carrega os dados em cache (`@st.cache_data`).
+2. `metricchat/chat.py` envia o histórico e as definições das ferramentas para o OpenRouter.
+3. Quando o modelo solicita uma ou mais ferramentas, `metricchat/ferramentas.py` valida os parâmetros, aplica filtros e chama `metricchat/metricas.py`.
 4. Erros de ferramenta desconhecida, parâmetros inválidos ou JSON malformado são retornados como mensagem de erro ao modelo sem derrubar a aplicação.
 
 ## Ferramentas disponíveis para a IA
@@ -65,7 +65,7 @@ O script `scripts/gerar_vendas.py` gera `data/sales.csv` com semente fixa (`seed
 - Status com variações de caixa, espaços extras e ausência de acento (`concluído`, `Concluído `, `CONCLUIDO`, `cancelado`, `Cancelado`, `pendente`).
 - 40 pedidos duplicados.
 
-O módulo `datapilot/dados.py` realiza:
+O módulo `metricchat/dados.py` realiza:
 
 - Conversão unificada de datas (`YYYY-MM-DD` e `DD/MM/YYYY`).
 - Padronização de `status` (trim, minúsculas e `concluido` → `concluído`).
@@ -80,7 +80,7 @@ O módulo `datapilot/dados.py` realiza:
 ```text
 projeto-dio/
 ├── app.py                   # Interface Streamlit (Painel e Chat)
-├── datapilot/
+├── metricchat/
 │   ├── __init__.py
 │   ├── chat.py              # Integração com OpenRouter e loop de function calling
 │   ├── dados.py             # Limpeza, geração sob demanda e leitura dos CSVs
@@ -90,7 +90,7 @@ projeto-dio/
 │   └── gerar_vendas.py      # Gerador da base fictícia data/sales.csv
 ├── tests/
 │   ├── __init__.py
-│   └── test_datapilot.py    # Testes unitários (limpeza, métricas, erros e chat)
+│   └── test_metricchat.py    # Testes unitários (limpeza, métricas, erros e chat)
 ├── .env.example             # Modelo das variáveis de ambiente
 ├── requirements.txt         # Dependências Python
 └── README.md
@@ -111,7 +111,7 @@ projeto-dio/
    ```bash
    python -m venv .venv
    # Windows
-   .venv\Scripts\activate
+   .venv/Scripts/activate
    # Linux/Mac
    source .venv/bin/activate
    ```

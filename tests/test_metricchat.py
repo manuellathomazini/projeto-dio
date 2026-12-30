@@ -1,13 +1,15 @@
+"""Testes unitários de limpeza, métricas, ferramentas e fluxo de chat do MetricChat."""
 import json
 import unittest
 
 import pandas as pd
 
-from datapilot import metricas as m
-from datapilot.chat import responder
-from datapilot.dados import limpar
-from datapilot.ferramentas import executar
+from metricchat import metricas as m
+from metricchat.chat import responder
+from metricchat.dados import limpar
+from metricchat.ferramentas import executar
 
+# Base mínima com datas mistas, registro duplicado e variações de status
 BRUTO = pd.DataFrame({
     "order_id": [1, 2, 2, 3],
     "order_date": ["2025-01-10", "05/02/2025", "05/02/2025", "2025-02-20"],
@@ -25,22 +27,26 @@ class Testes(unittest.TestCase):
         self.df = limpar(BRUTO)
 
     def test_limpeza(self):
+        """Remove duplicados e interpreta datas brasileiras corretamente."""
         self.assertEqual(len(self.df), 3)
         self.assertEqual(self.df["order_date"].iloc[1].month, 2)
 
     def test_metricas(self):
+        """Valida receita total, ticket médio, receita por cliente e taxa de cancelamento."""
         self.assertEqual(m.receita_total(self.df), 130.0)
         self.assertEqual(m.ticket_medio(self.df), 65.0)
         self.assertEqual(m.receita_por_cliente(self.df), 130.0)
         self.assertEqual(m.taxa_cancelamento(self.df), 33.33)
 
     def test_filtro_e_erros(self):
+        """Garante filtro por data e retorno de erro para data inválida ou ferramenta inexistente."""
         self.assertEqual(executar(self.df, "receita_total", {"inicio": "2025-02-01"}),
                          {"resultado": 30.0})
         self.assertIn("erro", executar(self.df, "receita_total", {"inicio": "ontem"}))
         self.assertIn("erro", executar(self.df, "apagar_tudo", {}))
 
     def test_ciclo_do_chat(self):
+        """Simula uma rodada de function calling até a resposta final do assistente."""
         fila = [
             {"role": "assistant", "tool_calls": [{"id": "a", "type": "function", "function": {
                 "name": "receita_total", "arguments": '{"categoria": "livros"}'}}]},

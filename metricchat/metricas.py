@@ -1,8 +1,13 @@
-"""Uma função por pergunta de negócio. Receita só conta pedido concluído."""
+"""Cálculos de métricas de negócio.
+
+Por padrão, todas as métricas consideram apenas pedidos concluídos; a exceção é
+`taxa_cancelamento`, calculada sobre todos os pedidos filtrados.
+"""
 import pandas as pd
 
 
 def filtrar(df, categoria=None, inicio=None, fim=None):
+    """Filtra o DataFrame por categoria (sem diferenciar maiúsculas) e intervalo AAAA-MM-DD."""
     if categoria:
         df = df[df["category"].str.casefold() == categoria.casefold()]
     if inicio:
@@ -13,43 +18,51 @@ def filtrar(df, categoria=None, inicio=None, fim=None):
 
 
 def concluidos(df):
+    """Retorna apenas os pedidos com status 'concluído'."""
     return df[df["status"] == "concluído"]
 
 
 def receita_total(df):
+    """Soma a receita (R$) dos pedidos concluídos."""
     return round(float(concluidos(df)["revenue"].sum()), 2)
 
 
 def total_pedidos(df):
+    """Conta a quantidade de pedidos concluídos únicos."""
     return int(concluidos(df)["order_id"].nunique())
 
 
 def ticket_medio(df):
+    """Calcula o valor médio (R$) por pedido concluído (0.0 se não houver pedidos)."""
     pedidos = total_pedidos(df)
     return round(receita_total(df) / pedidos, 2) if pedidos else 0.0
 
 
 def clientes_unicos(df):
+    """Conta clientes distintos que realizaram ao menos um pedido concluído."""
     return int(concluidos(df)["customer_id"].nunique())
 
 
 def receita_por_cliente(df):
+    """Calcula a receita média (R$) por cliente único (0.0 se não houver clientes)."""
     clientes = clientes_unicos(df)
     return round(receita_total(df) / clientes, 2) if clientes else 0.0
 
 
 def taxa_cancelamento(df):
-    """Percentual sobre todos os pedidos (é a única que olha além dos concluídos)."""
+    """Percentual de pedidos cancelados sobre o total filtrado (inclui todos os status)."""
     return round(float((df["status"] == "cancelado").mean() * 100), 2) if len(df) else 0.0
 
 
 def receita_mensal(df):
+    """Agrupa a receita concluída por mês no formato AAAA-MM."""
     c = concluidos(df)
     return (c.groupby(c["order_date"].dt.strftime("%Y-%m").rename("mes"))["revenue"]
             .sum().round(2).reset_index())
 
 
 def top_cidades(df, limite=5):
+    """Lista as cidades com maior receita concluída, com limite restrito ao intervalo [1, 20]."""
     limite = max(1, min(int(limite), 20))
     return (concluidos(df).groupby("city")["revenue"].sum().round(2)
             .nlargest(limite).reset_index())

@@ -1,4 +1,4 @@
-"""Limpeza da planilha com pandas."""
+"""Geração sob demanda, limpeza e carregamento da base de vendas."""
 import subprocess
 import sys
 from pathlib import Path
@@ -11,12 +11,14 @@ LIMPO = PASTA / "sales_limpo.csv"
 
 
 def converter_datas(serie: pd.Series) -> pd.Series:
+    """Converte uma série que mistura datas ISO (AAAA-MM-DD) e brasileiras (DD/MM/AAAA)."""
     iso = pd.to_datetime(serie, format="%Y-%m-%d", errors="coerce")
     br = pd.to_datetime(serie, format="%d/%m/%Y", errors="coerce")
     return iso.fillna(br)
 
 
 def limpar(df: pd.DataFrame) -> pd.DataFrame:
+    """Padroniza datas e status, remove nulos/duplicados e calcula a coluna revenue."""
     df = df.copy()
     df["order_date"] = converter_datas(df["order_date"])
     df["status"] = (df["status"].str.strip().str.lower()
@@ -28,7 +30,7 @@ def limpar(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def preparar(origem=BRUTO, destino=LIMPO) -> pd.DataFrame:
-    """Limpa o bruto e salva com ; e vírgula decimal (Excel em PT-BR abre direto)."""
+    """Gera a base fictícia se ausente, aplica a limpeza e salva em CSV padrão PT-BR (; e ,)."""
     if origem == BRUTO and not BRUTO.exists():
         gerador = PASTA.parent / "scripts" / "gerar_vendas.py"
         subprocess.run([sys.executable, str(gerador)], check=True)
@@ -37,4 +39,5 @@ def preparar(origem=BRUTO, destino=LIMPO) -> pd.DataFrame:
 
 
 def carregar(caminho=LIMPO) -> pd.DataFrame:
+    """Lê o CSV limpo (formato PT-BR) preservando order_date como datetime."""
     return pd.read_csv(caminho, sep=";", decimal=",", parse_dates=["order_date"])
